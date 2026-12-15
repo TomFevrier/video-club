@@ -84,8 +84,7 @@ Every build logs the sagas it found, with their number of films.
 2. **TMDb key**: <https://www.themoviedb.org/settings/api>, copy the API Read Access Token (or v3 key).
 3. **Push to GitHub, then Netlify → Import from GitHub.** `netlify.toml` has the build settings.
 4. **Site configuration → Environment variables**: `SHEET_CSV_URL` and `TMDB_API_KEY`.
-5. **Scheduled refresh**: add a Netlify build hook as the GitHub secret `NETLIFY_BUILD_HOOK`;
-   `.github/workflows/refresh.yml` checks the sheet every hour and rebuilds only when its CSV changed (or on demand from its _Run workflow_ button). Add the same sheet link as the GitHub secret `SHEET_CSV_URL` for that check. Links inside cells (the `ean` column) are not part of the CSV, so an edit that only touches a link needs a manual run with `force`. TMDb
+5. **Rebuild menu in the sheet**: create a Netlify build hook (_Build & deploy → Build hooks_). In the Google Sheet, _Extensions → Apps Script_, paste `apps-script/rebuild-menu.gs`, save, and reload the sheet. Use _Site → Set build hook URL…_ once (the URL is stored in the script's private properties), then _Site → Rebuild site_ after each edit. The first use asks you to authorise the script. TMDb
    lookups are cached (`.cache`), so only new films cost API calls.
 6. **Serve it at `tomfevrier.io/video-club/`**: add to the main site's `netlify.toml`, as for the film diary, two proxy
    rules (`200`, never `301`):
