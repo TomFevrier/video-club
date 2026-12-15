@@ -5,6 +5,7 @@
   import Heart from '@lucide/svelte/icons/heart';
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up';
   import Play from '@lucide/svelte/icons/play';
+  import EyeOff from '@lucide/svelte/icons/eye-off';
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import { app, FORMATS, genres, decades, sagas, distributors } from '$lib/state.svelte.js';
   import SegmentedButton from './SegmentedButton.svelte';
@@ -28,6 +29,8 @@
       : v === 'none'
         ? app.t('subs.none')
         : cap(app.languageName(v));
+  const seenOptions = ['all', 'unwatched'];
+  const seenLabel = (v) => app.t(v === 'all' ? 'filter.all' : 'filter.unwatched');
   const picksLabel = (v) => (v === 'all' ? app.t('filter.all') : app.t(`picks.${v}`));
   const sagaList = $derived(
     [...sagas].sort((a, b) => a.name[app.lang].localeCompare(b.name[app.lang], app.lang))
@@ -150,6 +153,16 @@
     </div>
 
     <div class="group">
+      <span class="label">{app.t('filter.watched')}</span>
+      <SegmentedButton
+        label={app.t('filter.watched')}
+        options={seenOptions.map((v) => ({ value: v, label: seenLabel(v) }))}
+        bind:value={app.seen}
+        option={seenIcon}
+      />
+    </div>
+
+    <div class="group">
       <span class="label">{app.t('filter.more')}</span>
       <div class="selects">
         <ClearableSelect
@@ -191,6 +204,14 @@
 {#snippet flagOrText(o)}
   {#if o.value === 'en' || o.value === 'fr'}
     <Flag code={o.value} size={17} />
+  {:else}
+    {o.label}
+  {/if}
+{/snippet}
+
+{#snippet seenIcon(o)}
+  {#if o.value === 'unwatched'}
+    <EyeOff size={15} />
   {:else}
     {o.label}
   {/if}

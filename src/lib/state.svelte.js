@@ -10,6 +10,7 @@ export const sagas = raw.sagas ?? [];
 export const FORMATS = ['4K', 'BR', '3D', 'DVD'];
 
 const STORAGE_KEY = 'video-club.borrow-list';
+const WATCHED_KEY = 'video-club.watched';
 
 /** Lower case, no accents or apostrophes: "L’Été" and "ete" meet. */
 const norm = (s) =>
@@ -165,6 +166,7 @@ class App {
   subs = $state('any'); // any | en | fr | none
   picks = $state('all'); // all | recommended | fave
   plex = $state(false);
+  seen = $state('all'); // all | unwatched (hides the films marked as watched on this device)
   genre = $state('');
   decade = $state('');
   saga = $state(''); // a saga id from `sagas`
@@ -174,6 +176,7 @@ class App {
 
   // borrow list (ids), the open film, the list panel, a short message, the film flashed by "surprise me"
   selection = $state([]);
+  watched = $state([]); // ids of the films marked as watched (kept on the visitor's device)
   detail = $state(null);
   // dev server only: the posters picked in the popup (TMDb id -> { en?, fr? }), shown before the next sync
   posterPicks = $state({});
@@ -224,6 +227,7 @@ class App {
     if (this.picks === 'fave' ? m.tier !== 'fave' : this.picks === 'recommended' && !m.tier)
       return false;
     if (this.plex && !m.plex) return false;
+    if (this.seen === 'unwatched' && this.isWatched(m)) return false;
     if (this.genre && !m.genres.includes(this.genre)) return false;
     if (this.decade && decadeOf(m) !== +this.decade) return false;
     if (this.saga && m.saga !== this.saga) return false;
@@ -244,6 +248,7 @@ class App {
       (this.subs !== 'any') +
       (this.picks !== 'all') +
       this.plex +
+      (this.seen !== 'all') +
       !!this.genre +
       !!this.decade +
       !!this.saga +
@@ -258,6 +263,7 @@ class App {
     this.subs = 'any';
     this.picks = 'all';
     this.plex = false;
+    this.seen = 'all';
     this.genre = '';
     this.decade = '';
     this.saga = '';
@@ -316,6 +322,19 @@ class App {
     }
   }
 
+  // ── watched ───────────────────────────────────────────────────────────
+  isWatched = (m) => this.watched.includes(m.id);
+  toggleWatched(m) {
+    this.watched = this.isWatched(m)
+      ? this.watched.filter((id) => id !== m.id)
+      : [...this.watched, m.id];
+    try {
+      localStorage.setItem(WATCHED_KEY, JSON.stringify(this.watched));
+    } catch {
+      // private mode or storage blocked: the marks just don't survive a reload
+    }
+  }
+
   /** The list as plain text, in the page's language, ready to paste into any message. */
   listText() {
     const items = this.picked;
@@ -355,6 +374,12 @@ class App {
       this.selection = saved.filter((id) => byId.has(id));
     } catch {
       this.selection = [];
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(WATCHED_KEY) ?? '[]');
+      this.watched = saved.filter((id) => byId.has(id));
+    } catch {
+      this.watched = [];
     }
     if (import.meta.env.DEV)
       fetch('/__posters')

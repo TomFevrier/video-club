@@ -7,6 +7,7 @@
   import TicketPlus from '@lucide/svelte/icons/ticket-plus';
   import TicketCheck from '@lucide/svelte/icons/ticket-check';
   import Play from '@lucide/svelte/icons/play';
+  import Eye from '@lucide/svelte/icons/eye';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import Captions from '@lucide/svelte/icons/captions';
   import CaptionsOff from '@lucide/svelte/icons/captions-off';
@@ -35,6 +36,7 @@
   // French writes language names in lower case
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const picked = $derived(m ? app.isPicked(m) : false);
+  const watched = $derived(m ? app.isWatched(m) : false);
   // with typographic apostrophes, like the titles: "d'Amélie" isn't a different title from "d’Amélie"
   const original = $derived(m?.originalTitle?.replace(/'/g, '’'));
   // under the title: the year, then the original title (when it differs)
@@ -176,13 +178,23 @@
           {/if}
         </div>
 
-        <button class="add" class:on={picked} onclick={() => app.toggle(m)}>
-          {#if picked}
-            <TicketCheck size={18} />{app.t('card.remove')}
-          {:else}
-            <TicketPlus size={18} />{app.t('card.add')}
-          {/if}
-        </button>
+        <div class="actions">
+          <button class="add" class:on={picked} onclick={() => app.toggle(m)}>
+            {#if picked}
+              <TicketCheck size={18} />{app.t('card.remove')}
+            {:else}
+              <TicketPlus size={18} />{app.t('card.add')}
+            {/if}
+          </button>
+          <button
+            class="seen"
+            class:on={watched}
+            aria-pressed={watched}
+            onclick={() => app.toggleWatched(m)}
+          >
+            <Eye size={18} />{watched ? app.t('card.unwatched') : app.t('card.watched')}
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -392,6 +404,44 @@
   }
   .add:hover {
     background: var(--red-hi);
+  }
+  /* the borrow button, and beside it the "watched" toggle; on phones the toggle goes above */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .actions {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+    }
+  }
+  .seen {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #0a1030;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-weight: 700;
+    font-size: 13.5px;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .seen:hover {
+    color: var(--text);
+    border-color: #3b4a8f;
+  }
+  .seen.on {
+    background: #ffffff26;
+    border-color: #ffffff66;
+    color: #fff;
   }
   .add.on {
     background: var(--gold);
