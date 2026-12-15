@@ -4,11 +4,13 @@
   import Heart from '@lucide/svelte/icons/heart';
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up';
   import Play from '@lucide/svelte/icons/play';
+  import Eye from '@lucide/svelte/icons/eye';
   import Poster from './Poster.svelte';
   import { app } from '$lib/state.svelte.js';
 
   let { movie } = $props();
   const picked = $derived(app.isPicked(movie));
+  const watched = $derived(app.isWatched(movie));
   const title = $derived(app.title(movie));
   const meta = $derived(
     [movie.year, movie.runtime && app.fmt.duration(movie.runtime)].filter(Boolean).join(' · ')
@@ -17,7 +19,13 @@
 
 <!-- Just the poster and its ticket; the rest slides in on hover (or keyboard focus), as in the first version.
      Touch screens have no hover: a tap opens the details. -->
-<article class="film" id="m{movie.id}" class:picked class:flash={app.highlight === movie.id}>
+<article
+  class="film"
+  id="m{movie.id}"
+  class:picked
+  class:watched
+  class:flash={app.highlight === movie.id}
+>
   <button
     class="open"
     onclick={() => (app.detail = movie)}
@@ -66,6 +74,16 @@
     {:else}
       <TicketPlus size={19} />
     {/if}
+  </button>
+
+  <button
+    class="seen"
+    aria-pressed={watched}
+    onclick={() => app.toggleWatched(movie)}
+    aria-label="{watched ? app.t('card.unwatched') : app.t('card.watched')}: {title}"
+    title={watched ? app.t('card.unwatched') : app.t('card.watched')}
+  >
+    <Eye size={17} />
   </button>
 </article>
 
@@ -233,6 +251,58 @@
     background: var(--gold);
     border-color: var(--gold);
     color: #1b1400;
+  }
+
+  /* under the ticket. Unwatched: shown with the veil (hover/focus). Watched: always shown, and the poster is dimmed */
+  .seen {
+    position: absolute;
+    right: 6px;
+    top: 46px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #070b1ccc;
+    border: 1px solid #ffffff40;
+    color: #fff;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+      opacity 0.2s,
+      background 0.15s,
+      color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .seen:hover {
+    transform: scale(1.08);
+    border-color: var(--gold);
+  }
+  .seen[aria-pressed='true'] {
+    background: #ffffff40;
+    border-color: #ffffff80;
+  }
+  .watched .open :global(.poster) {
+    filter: brightness(0.55) saturate(0.6);
+  }
+  /* touch screens: no button on the poster (less busy); watched films are still dimmed, and the details have the toggle */
+  @media (hover: none) {
+    .seen {
+      display: none;
+    }
+  }
+  @media (hover: hover) {
+    .seen[aria-pressed='false'] {
+      opacity: 0;
+    }
+    .film:hover .seen,
+    .film:has(:focus-visible) .seen {
+      opacity: 1;
+    }
+    .film.watched:hover .open :global(.poster) {
+      filter: brightness(0.75);
+    }
   }
 
   .flash {
