@@ -1,20 +1,66 @@
 name: Refresh site from the sheet
 
-# Netlify has no built-in cron for builds, so this just pings the site's build hook.
-# Netlify then re-reads the Google Sheet and redeploys (new films only cost API calls thanks to the cache).
+# Netlify has no built-in cron for builds, so this polls the Google Sheet CSV and pings the site's
+# build hook only when its content changed since the last run. Netlify then re-reads the sheet and
+# redeploys (new films only cost API calls thanks to the cache).
 on:
   schedule:
-    # once a day, at 04:23 UTC (GitHub's clock): early morning in France, when nobody is browsing
-    - cron: '23 4 * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if the sheet is unchanged
+        type: boolean
+        default: false
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Netlify build
+      - name: Restore last seen sheet hash
+        uses: actions/cache@v4
+        with:
+          path: .sheet-hash
+          # The key is unique per run so a new hash can be saved; restore-keys picks the latest one.
+          key: sheet-hash-${{ github.run_id }}
+          restore-keys: sheet-hash-
+
+      - name: Trigger Netlify build if the sheet changed
         env:
           HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+          SHEET: ${{ secrets.SHEET_CSV_URL }}
+          FORCE: ${{ inputs.force }}
         run: |
           test -n "$HOOK" || { echo "NETLIFY_BUILD_HOOK secret is not set"; exit 1; }
+          test -n "$SHEET" || { echo "SHEET_CSV_URL secret is not set"; exit 1; }
+
+          # Same normalisation as scripts/sheet.mjs: a plain sheet link becomes its CSV export link.
+          url="$SHEET"
+          if ! echo "$url" | grep -qE 'output=csv|format=csv|tqx=out:csv'; then
+            id=$(echo "$url" | sed -nE 's#.*spreadsheets/d/([A-Za-z0-9_-]+).*#\1#p')
+            gid=$(echo "$url" | sed -nE 's#.*gid=([0-9]+).*#\1#p')
+            if [ -n "$id" ] && [ "$id" != "e" ]; then
+              url="https://docs.google.com/spreadsheets/d/$id/export?format=csv${gid:+&gid=$gid}"
+            fi
+          fi
+
+          curl -fsSL "$url" -o sheet.csv
+          if head -c 200 sheet.csv | grep -qiE '^\s*<(!doctype|html)'; then
+            echo "Sheet URL returned HTML, not CSV"; exit 1
+          fi
+          new=$(sha256sum sheet.csv | cut -d' ' -f1)
+          old=$(cat .sheet-hash 2>/dev/null || true)
+
+          if [ "$new" = "$old" ] && [ "$FORCE" != "true" ]; then
+            echo "Sheet unchanged, nothing to do."
+            exit 0
+          fi
+
           curl -fsS -X POST -d '{}' "$HOOK"
+          # Only written after the hook succeeded; the cache is saved only if the job succeeds.
+          echo "$new" > .sheet-hash
+          echo "Sheet changed, build triggered."
