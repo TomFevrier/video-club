@@ -30,7 +30,7 @@ const messages = {
   'filter.format': { en: 'Format', fr: 'Format' },
   'filter.language': { en: 'Language', fr: 'Langue' },
   'filter.subs': { en: 'Subtitles', fr: 'Sous-titres' },
-  'filter.picks': { en: 'Tom’s picks', fr: 'Coups de cœur de Tom' },
+  'filter.picks': { en: 'Tom’s picks', fr: 'Recos de Tom' },
   'filter.more': { en: 'More', fr: 'Plus' },
   'filter.toggle': { en: 'Filters', fr: 'Filtres' },
   'filter.genre': { en: 'Genre', fr: 'Genre' },

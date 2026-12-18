@@ -406,7 +406,7 @@
   .group {
     display: flex;
     flex-direction: column;
-    align-items: flex-start; /* a label wider than its control ("Coups de cœur de Tom") mustn't stretch it */
+    align-items: flex-start; /* a label wider than its control ("Recos de Tom") mustn't stretch it */
     gap: 6px;
     min-width: 0;
     max-width: 100%;
