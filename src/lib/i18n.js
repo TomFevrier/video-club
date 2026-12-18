@@ -73,11 +73,26 @@ const messages = {
   surprise: { en: 'Surprise me', fr: 'Surprends-moi' },
   top: { en: 'Back to top', fr: 'Retour en haut' },
 
+  // ── Choosing several films (phones) ───────────────────────────────────
+  'bulk.selected': {
+    en: { one: '{n} selected', other: '{n} selected' },
+    fr: { one: '{n} choisi', other: '{n} choisis' }
+  },
+  'bulk.cancel': { en: 'Cancel the selection', fr: 'Annuler la sélection' },
+  'bulk.all': { en: 'All', fr: 'Tous' },
+  'bulk.none': { en: 'None', fr: 'Aucun' },
+  'bulk.mark': { en: 'Mark watched', fr: 'Marquer vus' },
+  'bulk.done': {
+    en: { one: '{n} film marked as watched', other: '{n} films marked as watched' },
+    fr: { one: '{n} film marqué comme vu', other: '{n} films marqués comme vus' }
+  },
+
   // ── Film card and details ─────────────────────────────────────────────
   'card.add': { en: 'Add to the borrow list', fr: 'Ajouter à ma liste d’emprunt' },
   'card.remove': { en: 'Remove from the borrow list', fr: 'Retirer de ma liste d’emprunt' },
   'card.watched': { en: 'Mark as watched', fr: 'Marquer comme vu' },
   'card.unwatched': { en: 'Mark as not watched', fr: 'Marquer comme non vu' },
+  'card.select': { en: 'Select: {title}', fr: 'Sélectionner : {title}' },
   'card.open': { en: 'Details of {title}', fr: 'Détails de {title}' },
   'badge.fave': { en: 'Absolute fave', fr: 'Coup de cœur' },
   'badge.recommended': { en: 'Recommended', fr: 'Recommandé' },

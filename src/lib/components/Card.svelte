@@ -5,12 +5,47 @@
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up';
   import Play from '@lucide/svelte/icons/play';
   import Eye from '@lucide/svelte/icons/eye';
+  import Check from '@lucide/svelte/icons/check';
   import Poster from './Poster.svelte';
   import { app } from '$lib/state.svelte.js';
 
   let { movie } = $props();
   const picked = $derived(app.isPicked(movie));
   const watched = $derived(app.isWatched(movie));
+  const bulk = $derived(app.bulkMode);
+  const chosen = $derived(app.isBulk(movie));
+
+  // Touch screens: a long press chooses the film (and starts the mode), then taps choose or drop others. The finger
+  // lifting after a long press would also click the poster: `swallow` eats that one click.
+  const LONG_PRESS_MS = 450;
+  let timer = null;
+  let swallow = false;
+  let origin = [0, 0];
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  function press(e) {
+    swallow = false;
+    if (e.pointerType !== 'touch' || app.bulkMode) return;
+    origin = [e.clientX, e.clientY];
+    timer = setTimeout(() => {
+      timer = null;
+      swallow = true;
+      navigator.vibrate?.(12);
+      app.startBulk(movie);
+    }, LONG_PRESS_MS);
+  }
+  const drift = (e) =>
+    timer && Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) > 10 && cancel();
+  function open() {
+    if (swallow) swallow = false;
+    else if (app.bulkMode) app.toggleBulk(movie);
+    else app.detail = movie;
+  }
+  // the long press would otherwise open the browser's menu (image actions, copy…)
+  const noMenu = (e) => matchMedia('(hover: none)').matches && e.preventDefault();
+  $effect(() => cancel);
   const title = $derived(app.title(movie));
   const meta = $derived(
     [movie.year, movie.runtime && app.fmt.duration(movie.runtime)].filter(Boolean).join(' · ')
@@ -24,14 +59,27 @@
   id="m{movie.id}"
   class:picked
   class:watched
+  class:bulk
+  class:chosen
   class:flash={app.highlight === movie.id}
 >
   <button
     class="open"
-    onclick={() => (app.detail = movie)}
-    aria-label={app.t('card.open', { title })}
+    onclick={open}
+    onpointerdown={press}
+    onpointermove={drift}
+    onpointerup={cancel}
+    onpointercancel={cancel}
+    oncontextmenu={noMenu}
+    aria-pressed={bulk ? chosen : undefined}
+    aria-label={bulk ? app.t('card.select', { title }) : app.t('card.open', { title })}
   >
     <Poster film={movie} />
+    {#if bulk}
+      <span class="check" aria-hidden="true">
+        {#if chosen}<Check size={15} strokeWidth={3} />{/if}
+      </span>
+    {/if}
     <span class="veil" aria-hidden="true">
       <span class="pills">
         {#each movie.formats as f (f)}
@@ -103,8 +151,47 @@
   .picked {
     outline-color: var(--gold);
   }
-  .film:has(:focus-visible) {
+  .film:has(:focus-visible),
+  .chosen {
     outline-color: #fff;
+  }
+  /* choosing several films: no buttons on the posters, a round mark top left (filled when chosen) */
+  .bulk .pick,
+  .bulk .seen {
+    display: none;
+  }
+  .check {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #070b1c99;
+    border: 2px solid #ffffffb3;
+    color: #0a1030;
+    pointer-events: none;
+  }
+  .chosen .check {
+    background: #fff;
+    border-color: #fff;
+  }
+  .chosen .open :global(.poster) {
+    transform: scale(0.94);
+  }
+  @media (hover: none) {
+    /* a long press must not select the text, show the image menu or start dragging the poster */
+    .open {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .open :global(img) {
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
   }
   .open {
     position: relative;
