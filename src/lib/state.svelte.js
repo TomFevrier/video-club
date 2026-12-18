@@ -177,11 +177,17 @@ class App {
   // borrow list (ids), the open film, the list panel, a short message, the film flashed by "surprise me"
   selection = $state([]);
   watched = $state([]); // ids of the films marked as watched (kept on the visitor's device)
+  // phones: long-press a poster to start choosing several films (ids), then tap more; the set mode is "any chosen"
+  bulk = $state([]);
+  bulkSet = $derived(new Set(this.bulk));
+  /** The chosen films that are in the current results (filters may have hidden some since). */
+  bulkFilms = $derived(this.visible.filter((m) => this.bulkSet.has(m.id)));
   detail = $state(null);
   // dev server only: the posters picked in the popup (TMDb id -> { en?, fr? }), shown before the next sync
   posterPicks = $state({});
   trayOpen = $state(false);
-  toast = $state('');
+  toast = $state(''); // the last message: kept after it is hidden, so the text is still there while it fades
+  toastOn = $state(false);
   highlight = $state(null);
 
   t = (key, params) => translate(this.lang, key, params);
@@ -328,11 +334,45 @@ class App {
     this.watched = this.isWatched(m)
       ? this.watched.filter((id) => id !== m.id)
       : [...this.watched, m.id];
+    this.saveWatched();
+  }
+  saveWatched() {
     try {
       localStorage.setItem(WATCHED_KEY, JSON.stringify(this.watched));
     } catch {
       // private mode or storage blocked: the marks just don't survive a reload
     }
+  }
+
+  // ── choosing several films (phones) ───────────────────────────────────
+  get bulkMode() {
+    return this.bulk.length > 0;
+  }
+  get allBulk() {
+    return this.visible.length > 0 && this.bulkFilms.length === this.visible.length;
+  }
+  isBulk = (m) => this.bulkSet.has(m.id);
+  startBulk(m) {
+    if (!this.isBulk(m)) this.bulk = [...this.bulk, m.id];
+  }
+  /** Tapping the last chosen film again leaves the mode (it is "any film chosen"). */
+  toggleBulk(m) {
+    this.bulk = this.isBulk(m) ? this.bulk.filter((id) => id !== m.id) : [...this.bulk, m.id];
+  }
+  /** All the films of the current results, or none of them when they all are chosen already. */
+  toggleAllBulk() {
+    this.bulk = this.allBulk ? [] : this.visible.map((m) => m.id);
+  }
+  clearBulk() {
+    this.bulk = [];
+  }
+  markBulkWatched() {
+    const films = this.bulkFilms;
+    if (!films.length) return;
+    this.watched = [...new Set([...this.watched, ...films.map((m) => m.id)])];
+    this.saveWatched();
+    this.bulk = [];
+    this.notify(this.t('bulk.done', { n: films.length }));
   }
 
   /** The list as plain text, in the page's language, ready to paste into any message. */
@@ -348,8 +388,9 @@ class App {
 
   notify(message) {
     this.toast = message;
+    this.toastOn = true;
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => (this.toast = ''), 2600);
+    this.toastTimer = setTimeout(() => (this.toastOn = false), 2600);
   }
 
   // ── language ──────────────────────────────────────────────────────────

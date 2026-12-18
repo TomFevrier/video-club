@@ -3,6 +3,8 @@
   import Dices from '@lucide/svelte/icons/dices';
   import Ticket from '@lucide/svelte/icons/ticket';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
+  import X from '@lucide/svelte/icons/x';
+  import Eye from '@lucide/svelte/icons/eye';
   import { fade, fly } from 'svelte/transition';
   import config from '../../../config.json';
   import og from '$lib/data/og.json';
@@ -35,6 +37,7 @@
   // the header (and its ticket button) has scrolled out of sight
   let headerHeight = $state(200);
   const pastHeader = $derived(scrollY > headerHeight);
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const toTop = () =>
     window.scrollTo({
       top: 0,
@@ -79,6 +82,7 @@
     if (e.key !== 'Escape') return;
     if (app.detail) app.detail = null;
     else if (app.trayOpen) app.trayOpen = false;
+    else if (app.bulkMode) app.clearBulk();
     else if (app.filtersOpen) app.filtersOpen = false;
   }}
 />
@@ -128,7 +132,7 @@
   </footer>
 </div>
 
-{#if farDown}
+{#if farDown && !app.bulkMode}
   <button
     class="top"
     onclick={toTop}
@@ -141,7 +145,7 @@
 {/if}
 
 <!-- With films in it: the gold pill, everywhere. Empty: on phones only, once the header's ticket is out of sight. -->
-{#if (n || pastHeader) && !app.trayOpen && !app.detail}
+{#if (n || pastHeader) && !app.trayOpen && !app.detail && !app.bulkMode}
   <button
     class="pill-tray"
     class:empty={!n}
@@ -159,12 +163,35 @@
   </button>
 {/if}
 
+<!-- Several films chosen (long press on a phone): the pill takes the borrow pill's place until it is done -->
+{#if app.bulkMode}
+  <div
+    class="pill-bulk"
+    role="toolbar"
+    aria-label={app.t('bulk.selected', { n: app.bulkFilms.length })}
+    transition:fade={{ duration: 150 }}
+  >
+    <button class="cancel" onclick={() => app.clearBulk()} aria-label={app.t('bulk.cancel')}>
+      <X size={18} />
+    </button>
+    <span class="chosen-count">{app.t('bulk.selected', { n: app.bulkFilms.length })}</span>
+    <button class="all" onclick={() => app.toggleAllBulk()}>
+      {app.allBulk ? app.t('bulk.none') : app.t('bulk.all')}
+    </button>
+    <button class="mark" onclick={() => app.markBulkWatched()} disabled={!app.bulkFilms.length}>
+      <Eye size={16} />{app.t('bulk.mark')}
+    </button>
+  </div>
+{/if}
+
 <Detail />
 <Tray />
 <ScrollIndicator />
 
-{#if app.toast}
-  <div class="toast" role="status">{app.toast}</div>
+{#if app.toastOn}
+  <div class="toast" role="status" transition:fade={{ duration: calm() ? 0 : 300 }}>
+    {app.toast}
+  </div>
 {/if}
 
 <style>
@@ -335,13 +362,75 @@
     border-left: 1px solid #1b140040;
     padding-left: 10px;
   }
+  .pill-bulk {
+    position: fixed;
+    z-index: 70;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 6px 6px 6px 8px;
+    background: #121b45f2;
+    border: 1px solid #3b4a8f;
+    border-radius: 999px;
+    box-shadow: 0 8px 28px #000a;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .pill-bulk button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    font-size: inherit;
+  }
+  .cancel {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--muted);
+  }
+  .chosen-count {
+    padding-right: 4px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .all {
+    padding: 7px 12px;
+    background: #0a1030;
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .mark {
+    padding: 8px 14px;
+    background: #fff;
+    border: 0;
+    color: #0a1030;
+    font-weight: 700;
+  }
+  .mark:disabled {
+    opacity: 0.5;
+  }
   .toast {
     position: fixed;
     z-index: 120;
     left: 50%;
     bottom: 78px;
     transform: translateX(-50%);
+    width: max-content; /* from left: 50% it would otherwise be squeezed into the right half of the screen */
     max-width: calc(100vw - 32px);
+    text-align: center;
     background: #121b45;
     border: 1px solid #3b4a8f;
     border-radius: 12px;
