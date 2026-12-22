@@ -131,6 +131,49 @@ const h = (type, style, ...children) => ({
   }
 });
 
+/**
+ * The page's background, drawn by resvg as one image under the card (satori can't blend colour fields or make noise):
+ * the base gradient and its two corner glows, the slow colour patches of the site (navy, crimson, plum, gold) where
+ * the page shows them at rest, the room darkening at the bottom, a soft light behind the title (the pointer's torch),
+ * and the film grain. Same noise as app.css: its size follows the card's 1200 px, whatever the output's resolution.
+ */
+function backdrop(Resvg) {
+  const glow = (id, cx, cy, r, colour, alpha, end = 0.7) =>
+    `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}">` +
+    `<stop offset="0" stop-color="${colour}" stop-opacity="${alpha}"/>` +
+    `<stop offset="${end}" stop-color="${colour}" stop-opacity="0"/></radialGradient>`;
+  const fields = [
+    glow('plumCorner', 96, -50, 620, '#781850', 0.55),
+    glow('navyCorner', W, 0, 620, '#142a66', 0.9),
+    glow('navy', 260, 170, 560, '#3a4fa3', 0.2),
+    glow('crimson', 1010, 110, 460, '#b22222', 0.2),
+    glow('plum', 880, 590, 560, '#6a2a8a', 0.2),
+    glow('gold', 230, 600, 420, '#eab62f', 0.2),
+    glow('torch', 300, 270, 400, '#fff2d4', 0.07, 1)
+  ];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H * 1.43}">
+      <stop offset="0" stop-color="#0a0f24"/><stop offset="0.55" stop-color="#0e1633"/>
+      <stop offset="1" stop-color="#1b1240"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.3"/>
+    </linearGradient>
+    ${fields.join('\n    ')}
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+    </filter>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#base)"/>
+  ${fields.map((f) => `<rect width="${W}" height="${H}" fill="url(#${f.match(/id="(\w+)"/)[1]})"/>`).join('\n  ')}
+  <rect width="${W}" height="${H}" fill="url(#dark)"/>
+  <rect width="${W}" height="${H}" filter="url(#grain)" opacity="0.1"/>
+</svg>`;
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: W * SCALE } }).render().asPng();
+  return `data:image/png;base64,${png.toString('base64')}`;
+}
+
 const BLUE = '#1d5fd1';
 const BLACK = '#111114';
 const colourOf = (f) => (is4K(f) ? BLACK : BLUE);
@@ -379,7 +422,7 @@ function heading({ lang, counts, host }) {
   );
 }
 
-function card({ faces, spines, lang, counts, host }) {
+function card({ faces, spines, lang, counts, host, background }) {
   const f = queue(faces);
   const s = queue(spines);
   const height = ROWS.length * (CASE_H + 18) + (ROWS.length - 1) * 24;
@@ -389,18 +432,18 @@ function card({ faces, spines, lang, counts, host }) {
       position: 'relative',
       width: W,
       height: H,
-      background: 'linear-gradient(125deg, #0a0f24 0%, #0e1633 55%, #1b1240 100%)',
+      background: '#0a0f24',
       overflow: 'hidden'
     },
-    h('div', {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      width: W,
-      height: H,
-      background:
-        'radial-gradient(circle at 8% -8%, rgba(120,24,80,0.55), rgba(120,24,80,0) 48%), radial-gradient(circle at 100% 0%, rgba(20,42,102,0.9), rgba(20,42,102,0) 52%)'
-    }),
+    {
+      type: 'img',
+      props: {
+        src: background,
+        width: W,
+        height: H,
+        style: { position: 'absolute', left: 0, top: 0, width: W, height: H }
+      }
+    },
     h(
       'div',
       { position: 'absolute', left: 62, top: 0, height: H, alignItems: 'center' },
@@ -476,6 +519,7 @@ async function render(lang, chosen, opts) {
     })
   );
   const spines = chosen.spines.map((f) => ({ ...f, title: titleOf(f, lang) }));
+  opts.background ??= backdrop(Resvg); // the same for both languages: drawn once
   const svg = await satori(card({ faces, spines, lang, ...opts }), {
     width: W,
     height: H,
