@@ -1,10 +1,11 @@
 <script>
   // The list that drops under a filter: the same for every one of them (languages, genres, countries...).
   // items: [{ value, label, flag?, emoji?, note? }]; `flag` is a Flag code, `note` a muted figure on the right (a film count).
-  // On a phone it becomes a sheet sliding up from the bottom of the screen (a dropdown inside the filters header is
+  // On a phone it becomes a sheet sliding up from the bottom of the screen (pulled down by its handle, it closes) (a dropdown inside the filters header is
   // cramped and scrolls inside a scroll): moved to <body> so no ancestor can clip or offset it. `onclose` is for its backdrop.
   import Flag from './Flag.svelte';
-  import { fade, fly } from 'svelte/transition';
+  import { fade } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
 
   // `float`: a dropdown under its button on phones too (a short list, like the sort, doesn't need the sheet)
   let {
@@ -47,6 +48,49 @@
     };
   });
 
+  // The sheet comes up from below the screen and goes back down there. `global`: the list opens and closes with its
+  // parent's {#if} (ClearableSelect, Tools), and a local transition would only play for this component's own blocks.
+  // Pulled down by its handle (the grip and the title), it follows the finger; let go far or fast enough, it closes
+  // from where it is, otherwise it springs back.
+  let sheetEl = $state();
+  let pull = $state(0); // px pulled down
+  let pulling = $state(false);
+  let start = null; // { y, t } of the touch
+  const riseIn = () => ({
+    duration: calm ? 0 : 260,
+    easing: cubicOut,
+    css: (t, u) => `transform: translateY(${u * 100}%)`
+  });
+  const sinkOut = () => {
+    const from = pull; // closing from where the finger left it
+    return {
+      duration: calm ? 0 : 220,
+      easing: cubicOut,
+      css: (t, u) => `transform: translateY(calc(${from * t}px + ${u * 100}%))`
+    };
+  };
+  function grab(e) {
+    start = { y: e.clientY, t: e.timeStamp, last: e.clientY, lastT: e.timeStamp };
+    pulling = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function drag(e) {
+    if (!start) return;
+    pull = Math.max(0, e.clientY - start.y);
+    start.v = (e.clientY - start.last) / Math.max(1, e.timeStamp - start.lastT); // px/ms, the latest move
+    start.last = e.clientY;
+    start.lastT = e.timeStamp;
+  }
+  function drop() {
+    if (!start) return;
+    const far = pull > Math.min(140, (sheetEl?.offsetHeight ?? 400) * 0.3);
+    const fast = (start.v ?? 0) > 0.6 && pull > 12;
+    start = null;
+    pulling = false;
+    if (far || fast) onclose();
+    else pull = 0;
+  }
+
   function portal(node) {
     document.body.appendChild(node);
     return { destroy: () => node.remove() };
@@ -69,18 +113,32 @@
   <div
     class="scrim"
     use:portal
-    transition:fade={{ duration: calm ? 0 : 150 }}
+    transition:fade|global={{ duration: calm ? 0 : 200 }}
+    style:--pulled={sheetEl ? Math.min(1, pull / sheetEl.offsetHeight) : 0}
     onclick={(e) => e.target === e.currentTarget && onclose()}
   >
     <div
       class="menu sheet"
-      role="listbox"
-      aria-label={label}
-      transition:fly={{ y: 80, duration: calm ? 0 : 200 }}
+      class:pulling
+      bind:this={sheetEl}
+      style:transform={pull ? `translateY(${pull}px)` : null}
+      in:riseIn|global
+      out:sinkOut|global
     >
-      <div class="grip" aria-hidden="true"></div>
-      <div class="title">{label}</div>
-      {@render rows()}
+      <!-- the handle: pull it down to close -->
+      <div
+        class="handle"
+        onpointerdown={grab}
+        onpointermove={drag}
+        onpointerup={drop}
+        onpointercancel={drop}
+      >
+        <div class="grip" aria-hidden="true"></div>
+        <div class="title">{label}</div>
+      </div>
+      <div class="rows" role="listbox" aria-label={label}>
+        {@render rows()}
+      </div>
     </div>
   </div>
 {:else}
@@ -163,17 +221,36 @@
     z-index: 120;
     display: flex;
     align-items: flex-end;
-    background: #080807b3;
+    /* fades as the sheet is pulled down */
+    background: rgb(8 8 7 / calc(0.7 * (1 - var(--pulled, 0))));
   }
   .menu.sheet {
     position: static;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     min-width: 0;
     max-height: 70dvh;
-    padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
+    overflow: hidden; /* the rows scroll, under a handle that stays */
+    padding: 0 10px calc(14px + env(safe-area-inset-bottom));
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
+    transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .menu.sheet.pulling {
+    transition: none; /* under the finger */
+  }
+  .handle {
+    flex: none;
+    padding-top: 8px;
+    touch-action: none; /* the pull is ours, not a scroll */
+    cursor: grab;
+  }
+  .rows {
+    display: grid;
+    overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
   .sheet .grip {
     width: 38px;
