@@ -5,6 +5,7 @@
   import X from '@lucide/svelte/icons/x';
   import Eye from '@lucide/svelte/icons/eye';
   import { fade, fly } from 'svelte/transition';
+  import { assets } from '$app/paths';
   import config from '../../../config.json';
   import og from '$lib/data/og.json';
   import { app, generatedAt } from '$lib/state.svelte.js';
@@ -48,6 +49,8 @@
 <svelte:head>
   <title>{app.t('app.title')}</title>
   <meta name="description" content={app.t('app.description')} />
+  <!-- installable (Android, desktop): the app in the page's language, opening on that page -->
+  <link rel="manifest" href="{assets}/manifest{app.lang === 'fr' ? '-fr' : ''}.webmanifest" />
   {#if site}
     <link rel="canonical" href={url} />
     <link rel="alternate" hreflang="en" href={site} />

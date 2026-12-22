@@ -7,6 +7,7 @@
     "dev": "npm run sync && npm run og && vite dev",
     "sync": "node scripts/sync.mjs",
     "og": "node scripts/og.mjs",
+    "icons": "node scripts/icons.mjs",
     "build": "npm run sync && npm run og && vite build",
     "preview": "vite preview",
     "test": "node --test scripts/*.test.mjs",
