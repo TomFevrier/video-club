@@ -147,8 +147,8 @@ const GENRES_FR = {
   Western: 'Western'
 };
 
-/** The card's blink (Card.svelte, .flash: 3 × 0.7s). */
-const BLINK_MS = 2100;
+/** The card's blink (Card.svelte, .flash: 2 × 0.7s), then the details open. */
+const BLINK_MS = 1400;
 /**
  * Smooth-scrolls an element to the middle of the screen; resolves once scrolling has stopped (no scroll event for
  * 150ms, which also covers "already there" and Safari before `scrollend`).
@@ -190,6 +190,7 @@ class App {
   filtersOpen = $state(false); // the filters, scrolled away under the search bar, drop down again from it
   size = $state('m'); // poster size in the grid: s | m (kept on this device)
   barFolded = $state(false); // the search bar is folded and carries the tools (size, sort, surprise)
+  toolsAway = $state(false); // the tools above the grid are off the screen (phones then show them in the filters)
 
   setSize(v) {
     this.size = v;

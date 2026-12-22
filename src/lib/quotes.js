@@ -32,11 +32,11 @@ export const EMPTY_LIST = [
     year: 1982
   },
   {
-    line: { en: 'Nothing to see here!', fr: 'Circulez, il n’y a rien à voir !' },
+    line: { en: 'Nothing to see here!', fr: 'Circulez, il n’y a rien à voir !' },
     by: { en: 'Lt. Frank Drebin', fr: 'Lieutenant Frank Drebin' },
     film: {
       en: 'The Naked Gun: From the Files of Police Squad!',
-      fr: 'Y a-t-il un flic pour sauver la reine ?'
+      fr: 'Y a-t-il un flic pour sauver la reine ?'
     },
     year: 1988
   },

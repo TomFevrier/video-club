@@ -92,11 +92,13 @@ const messages = {
   },
 
   // ── Film card and details ─────────────────────────────────────────────
+  // before a colon: nothing in English, a no-break space in French
+  colon: { en: ':', fr: ' :' },
   'card.add': { en: 'Add to the borrow list', fr: 'Ajouter à ma liste d’emprunt' },
   'card.remove': { en: 'Remove from the borrow list', fr: 'Retirer de ma liste d’emprunt' },
   'card.watched': { en: 'Mark as watched', fr: 'Marquer comme vu' },
   'card.unwatched': { en: 'Mark as not watched', fr: 'Marquer comme non vu' },
-  'card.select': { en: 'Select: {title}', fr: 'Sélectionner : {title}' },
+  'card.select': { en: 'Select: {title}', fr: 'Sélectionner : {title}' },
   'card.open': { en: 'Details of {title}', fr: 'Détails de {title}' },
   'badge.fave': { en: 'Absolute fave', fr: 'Coup de cœur' },
   'badge.recommended': { en: 'Recommended', fr: 'Recommandé' },

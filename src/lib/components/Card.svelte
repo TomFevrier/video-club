@@ -150,7 +150,7 @@
     aria-pressed={picked}
     class:bump={bump === 'pick'}
     onclick={() => (app.toggle(movie), pop('pick'))}
-    aria-label="{picked ? app.t('card.remove') : app.t('card.add')}: {title}"
+    aria-label="{picked ? app.t('card.remove') : app.t('card.add')}{app.t('colon')} {title}"
     title={picked ? app.t('card.remove') : app.t('card.add')}
   >
     {#if picked}
@@ -165,7 +165,7 @@
     aria-pressed={watched}
     class:bump={bump === 'seen'}
     onclick={() => (app.toggleWatched(movie), pop('seen'))}
-    aria-label="{watched ? app.t('card.unwatched') : app.t('card.watched')}: {title}"
+    aria-label="{watched ? app.t('card.unwatched') : app.t('card.watched')}{app.t('colon')} {title}"
     title={watched ? app.t('card.unwatched') : app.t('card.watched')}
   >
     <Eye size={17} />
@@ -489,7 +489,7 @@
   }
 
   .flash {
-    animation: flash 0.7s ease-in-out 3;
+    animation: flash 0.7s ease-in-out 2;
   }
   @keyframes flash {
     50% {

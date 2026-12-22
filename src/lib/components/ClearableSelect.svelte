@@ -39,7 +39,7 @@
     <button
       class="x"
       onclick={() => set('')}
-      aria-label="{app.t('filter.unset')}: {label}"
+      aria-label="{app.t('filter.unset')}{app.t('colon')} {label}"
       title={app.t('filter.unset')}
     >
       <X size={14} />

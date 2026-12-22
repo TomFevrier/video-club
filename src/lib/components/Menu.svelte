@@ -6,8 +6,17 @@
   import Flag from './Flag.svelte';
   import { fade, fly } from 'svelte/transition';
 
-  let { items, selected, onpick, label, onclose = () => {}, anchor = undefined } = $props();
-  const sheet = matchMedia('(max-width: 640px)').matches;
+  // `float`: a dropdown under its button on phones too (a short list, like the sort, doesn't need the sheet)
+  let {
+    items,
+    selected,
+    onpick,
+    label,
+    onclose = () => {},
+    anchor = undefined,
+    float = false
+  } = $props();
+  const sheet = !float && matchMedia('(max-width: 640px)').matches;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Wider screens: a floating list under (or over, when the room is short) the element it belongs to, also moved to
@@ -187,5 +196,12 @@
   }
   .sheet small {
     font-size: 13px;
+  }
+  /* a dropdown under a finger: taller rows */
+  @media (pointer: coarse) {
+    .float button {
+      padding: 11px 12px;
+      font-size: 14.5px;
+    }
   }
 </style>

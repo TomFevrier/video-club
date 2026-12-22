@@ -243,7 +243,7 @@
       padding: 16px;
     }
     .poster-col {
-      max-width: 180px;
+      max-width: 150px;
     }
     .head .tags {
       margin-bottom: 0; /* the grid's gap is enough */

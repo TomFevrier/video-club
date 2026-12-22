@@ -44,6 +44,18 @@
       top: 0,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     });
+
+  // whether the tools above the grid are on the screen: once they're gone, phones show them at the bottom of the filters
+  function watchTools(node) {
+    const io = new IntersectionObserver(([e]) => (app.toolsAway = !e.isIntersecting));
+    io.observe(node);
+    return {
+      destroy() {
+        io.disconnect();
+        app.toolsAway = false;
+      }
+    };
+  }
 </script>
 
 <svelte:head>
@@ -96,7 +108,7 @@
 
   <div class="bar">
     <p class="count">{app.t('results.count', { n: app.visible.length })}</p>
-    <div class="tools-slot" class:away={app.barFolded}><Tools /></div>
+    <div class="tools-slot" class:away={app.barFolded} use:watchTools><Tools /></div>
   </div>
 
   {#if app.visible.length}
@@ -193,6 +205,13 @@
   .count {
     margin: 0;
     color: var(--muted);
+  }
+  /* phones: the count on its own line, the tools on the next, so that a longer sort label never moves either of them */
+  @media (max-width: 700px) {
+    .bar {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
   /* the tools move up into the folded search bar: their place stays, so the page below doesn't move */
   .tools-slot.away {

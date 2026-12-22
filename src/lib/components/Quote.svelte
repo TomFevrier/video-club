@@ -1,8 +1,8 @@
 <script>
   // A line from a film in the page language (see $lib/quotes.js), with who says it and the film.
   let { quote, lang = 'en', big = false } = $props();
-  const open = $derived(lang === 'fr' ? '« ' : '“');
-  const close = $derived(lang === 'fr' ? ' »' : '”');
+  const open = $derived(lang === 'fr' ? '« ' : '“');
+  const close = $derived(lang === 'fr' ? ' »' : '”');
 </script>
 
 <figure class:big>

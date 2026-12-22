@@ -384,6 +384,12 @@
         </div>
       </div>
     </div>
+    <!-- phones, once the page has scrolled: the poster size, sort and "surprise me" at the bottom of the filters, when
+         their own place above the grid is off the screen (the folded bar is too narrow for them, as it holds them on
+         wider screens) -->
+    {#if phone && popped && app.toolsAway}
+      <div class="tools-in-panel"><Tools /></div>
+    {/if}
   </section>
 </div>
 
@@ -484,6 +490,11 @@
       transparent var(--fade, -120px),
       #000 calc(var(--fade, -120px) + var(--band, 64px))
     );
+  }
+  .tools-in-panel {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
   .panel.pop .groups {
     -webkit-mask-image: none;

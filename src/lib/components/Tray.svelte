@@ -108,7 +108,7 @@
               <button
                 class="rm"
                 onclick={() => app.toggle(m)}
-                aria-label="{app.t('tray.remove')}: {app.title(m)}"
+                aria-label="{app.t('tray.remove')}{app.t('colon')} {app.title(m)}"
                 title={app.t('tray.remove')}
               >
                 <X size={17} />

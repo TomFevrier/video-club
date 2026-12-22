@@ -63,6 +63,7 @@
 <style>
   .change {
     margin-top: 8px;
+    white-space: nowrap; /* one line, even under a narrow poster */
     display: inline-flex;
     align-items: center;
     gap: 6px;
