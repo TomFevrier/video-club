@@ -147,6 +147,9 @@ const GENRES_FR = {
   Western: 'Western'
 };
 
+/** Languages some browsers can't name: "yue" (Cantonese, from TMDb's "cn") shows as "Yue" there. */
+const LANGUAGE_NAMES = { yue: { en: 'Cantonese', fr: 'cantonais' } };
+
 /** The card's blink (Card.svelte, .flash: 2 × 0.7s), then the details open. */
 const BLINK_MS = 1400;
 /**
@@ -239,6 +242,7 @@ class App {
   title = (m) => (m.titles[this.lang] ?? m.titles.en).replace(/'/g, '’');
   formatName = (f) => this.t(`format.${f}`);
   languageName = (code) => {
+    if (LANGUAGE_NAMES[code]) return LANGUAGE_NAMES[code][this.lang];
     try {
       return new Intl.DisplayNames([this.lang], { type: 'language' }).of(code) ?? code;
     } catch {
