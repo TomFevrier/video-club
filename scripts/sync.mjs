@@ -91,7 +91,11 @@ async function enrichTmdb(films) {
   const ids = films.map((f) => f.id);
   const todo = ids.filter((id) => {
     const c = cache.movies[id];
-    return !(c?.v === CACHE_VERSION && fresh(c, c.missing ? 7 : 30));
+    return !(
+      c?.v === CACHE_VERSION &&
+      fresh(c, c.missing ? 7 : 30) &&
+      (c.missing || c.countries !== undefined) // entries from before the countries were kept
+    );
   });
   log(`tmdb: ${ids.length} films, ${todo.length} to fetch`);
   let done = 0;
@@ -115,6 +119,7 @@ async function enrichTmdb(films) {
         titleEn: d.title,
         titleFr: fr.title || null,
         originalTitle: d.original_title,
+        countries: (d.production_countries ?? []).map((c) => c.iso_3166_1),
         originalLanguage: d.original_language,
         year: d.release_date ? +d.release_date.slice(0, 4) : null,
         runtime: d.runtime || null,
@@ -209,6 +214,7 @@ function assemble(sheetFilms) {
         hdr: f.hdr,
         plex: f.plex,
         distributors: f.distributors,
+        countries: m?.countries ?? [],
         tier: f.tier,
         // per page language
         posters: {
@@ -246,12 +252,24 @@ function writePosterChoices(sheetFilms) {
 
 /** Countries' flags for the languages the circle-flags set has no flag for. */
 const FLAG_FALLBACK = { yue: 'hk' };
+/** TMDb's code for Czechoslovakia has no flag of its own: the Czech one is the same design. */
+const COUNTRY_FALLBACK = { xc: 'cz' };
 
 function writeFlags(films) {
   const require = createRequire(import.meta.url);
   const iconset = require('@iconify-json/circle-flags/icons.json');
   const codes = [...new Set(['en', 'fr', ...films.map((f) => f.language).filter(Boolean)])];
   const flags = languageFlags(iconset, codes, FLAG_FALLBACK);
+  // countries, stored as "c-FR" next to the languages
+  const countries = [...new Set(films.flatMap((f) => f.countries ?? []))];
+  const byCountry = languageFlags(
+    iconset,
+    countries.map((c) => c.toLowerCase()),
+    COUNTRY_FALLBACK,
+    ''
+  );
+  for (const c of countries)
+    if (byCountry[c.toLowerCase()]) flags[`c-${c}`] = byCountry[c.toLowerCase()];
   const missing = codes.filter((c) => !flags[c]);
   if (missing.length) log('flags: none for', missing.join(', '), '(the name is shown alone)');
   fs.writeFileSync(FLAGS_OUT, JSON.stringify(flags));

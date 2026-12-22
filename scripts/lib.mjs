@@ -309,9 +309,10 @@ const slug = (s) =>
 /**
  * Round flags of languages, as standalone SVG strings, from the Iconify "circle-flags" set: `lang-xx` icons (following
  * aliases, such as lang-fr -> fx), or a country flag from `fallback` ({ yue: 'hk' }) for languages the set lacks.
+ * `prefix` picks another family of icons: '' for the country flags themselves (codes in lower case).
  * Languages with neither are left out (the site then shows the name alone).
  */
-export function languageFlags(iconset, codes, fallback = {}) {
+export function languageFlags(iconset, codes, fallback = {}, prefix = 'lang-') {
   const resolve = (name) => {
     for (let i = 0; name && i < 5; i++) {
       if (iconset.icons[name]) return iconset.icons[name];
@@ -321,7 +322,7 @@ export function languageFlags(iconset, codes, fallback = {}) {
   };
   const out = {};
   for (const code of codes) {
-    const icon = resolve(`lang-${code}`) ?? (fallback[code] ? resolve(fallback[code]) : null);
+    const icon = resolve(`${prefix}${code}`) ?? (fallback[code] ? resolve(fallback[code]) : null);
     if (!icon) continue;
     const w = icon.width ?? iconset.width ?? 16;
     const h = icon.height ?? iconset.height ?? 16;

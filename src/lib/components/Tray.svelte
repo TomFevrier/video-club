@@ -7,6 +7,11 @@
   import { cubicIn, quintOut } from 'svelte/easing';
   import Poster from './Poster.svelte';
   import { app } from '$lib/state.svelte.js';
+  import Quote from './Quote.svelte';
+  import { EMPTY_LIST, pick } from '$lib/quotes.js';
+
+  // the empty list says a line from a film, drawn anew at each opening
+  const quote = $derived(app.trayOpen ? pick(EMPTY_LIST) : EMPTY_LIST[0]);
 
   // Opening: the panel glides in from the edge and settles; the films follow, one after the other. Closing is quicker
   // and accelerates away. Reduced motion: no movement, a short fade only.
@@ -140,16 +145,7 @@
           {/if}
         </div>
       {:else}
-        <figure class="empty">
-          <blockquote>{app.t('tray.empty')}</blockquote>
-          <figcaption>
-            {app.t('tray.emptyBy')}
-            <span class="film">
-              <cite>{app.t('tray.emptyFilm')}</cite>
-              (1988)
-            </span>
-          </figcaption>
-        </figure>
+        <Quote {quote} lang={app.lang} />
       {/if}
     </div>
   </div>
@@ -173,27 +169,6 @@
     border-left: 1px solid #3b4a8f;
     padding: 18px 18px 24px;
     box-shadow: -18px 0 48px #0009;
-  }
-  .empty {
-    margin: 48px 8px;
-    text-align: center;
-  }
-  blockquote {
-    margin: 0 0 10px;
-    font: italic 600 24px/1.25 var(--serif);
-    color: var(--text);
-  }
-  figcaption {
-    font-size: 13px;
-    color: var(--muted);
-    text-wrap: balance;
-  }
-  .film {
-    display: block;
-  }
-  cite {
-    font-style: italic;
-    margin-right: 0.15em; /* the italic "?" leans into the year */
   }
   header {
     display: flex;

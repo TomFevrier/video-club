@@ -11,6 +11,7 @@ export const FORMATS = ['4K', 'BR', '3D', 'DVD'];
 
 const STORAGE_KEY = 'video-club.borrow-list';
 const WATCHED_KEY = 'video-club.watched';
+const SIZE_KEY = 'video-club.size';
 
 /** Lower case, no accents or apostrophes: "L’Été" and "ete" meet. */
 const norm = (s) =>
@@ -75,6 +76,19 @@ for (const p of movies.flatMap((m) => m.distributors ?? []))
 export const distributors = Object.keys(distributorCount)
   .filter((p) => distributorCount[p] >= 2)
   .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+/** Original languages other than English and French, the most common first: { code, count }. */
+const languageCount = {};
+for (const m of movies)
+  if (m.language && !['en', 'fr'].includes(m.language))
+    languageCount[m.language] = (languageCount[m.language] ?? 0) + 1;
+export const otherLanguages = Object.entries(languageCount)
+  .map(([code, count]) => ({ code, count }))
+  .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+/** Countries of production (ISO codes from TMDb) and how many films each has; the names come from Intl, per language. */
+export const countryCount = {};
+for (const c of movies.flatMap((m) => m.countries ?? []))
+  countryCount[c] = (countryCount[c] ?? 0) + 1;
+export const countries = Object.keys(countryCount);
 export const plexCount = movies.filter((m) => m.plex).length;
 
 /** The browser's language: the first of navigator.languages that is English or French, otherwise English. */
@@ -171,8 +185,20 @@ class App {
   decade = $state('');
   saga = $state(''); // a saga id from `sagas`
   distributor = $state(''); // one of `distributors`
+  country = $state(''); // an ISO code from `countries`
   sort = $state('title');
-  filtersOpen = $state(false); // phones only: the filters fold away to leave room for the films
+  filtersOpen = $state(false); // the filters, scrolled away under the search bar, drop down again from it
+  size = $state('m'); // poster size in the grid: s | m (kept on this device)
+  barFolded = $state(false); // the search bar is folded and carries the tools (size, sort, surprise)
+
+  setSize(v) {
+    this.size = v;
+    try {
+      localStorage.setItem(SIZE_KEY, v);
+    } catch {
+      // storage blocked: the choice just doesn't survive a reload
+    }
+  }
 
   // borrow list (ids), the open film, the list panel, a short message, the film flashed by "surprise me"
   selection = $state([]);
@@ -218,11 +244,24 @@ class App {
       return code;
     }
   };
+  /** What TMDb calls "XC" is Czechoslovakia (no ISO code for it, so Intl can't name it). */
+  countryName = (code) => {
+    if (code === 'XC') return this.lang === 'fr' ? 'Tchécoslovaquie' : 'Czechoslovakia';
+    try {
+      return new Intl.DisplayNames([this.lang], { type: 'region' }).of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
   genreName = (g) => (this.lang === 'fr' ? (GENRES_FR[g] ?? g) : g);
   sagaName = (id) => (sagaById.get(id)?.name[this.lang] ?? '').replace(/'/g, '’');
 
   // ── filtering ─────────────────────────────────────────────────────────
-  matches = (m) => {
+  /**
+   * Does a film pass the filters? `skip` leaves one of the five selects out ('genre', 'saga', 'decade', 'country' or
+   * 'distributor'): that is how a select counts its choices, against every other filter but itself.
+   */
+  matchesExcept = (m, skip) => {
     if (this.formats.length && !m.formats.some((f) => this.formats.includes(f))) return false;
     if (this.language === 'other') {
       if (['en', 'fr'].includes(m.language)) return false;
@@ -234,13 +273,31 @@ class App {
       return false;
     if (this.plex && !m.plex) return false;
     if (this.seen === 'unwatched' && this.isWatched(m)) return false;
-    if (this.genre && !m.genres.includes(this.genre)) return false;
-    if (this.decade && decadeOf(m) !== +this.decade) return false;
-    if (this.saga && m.saga !== this.saga) return false;
-    if (this.distributor && !m.distributors?.includes(this.distributor)) return false;
+    if (skip !== 'genre' && this.genre && !m.genres.includes(this.genre)) return false;
+    if (skip !== 'decade' && this.decade && decadeOf(m) !== +this.decade) return false;
+    if (skip !== 'saga' && this.saga && m.saga !== this.saga) return false;
+    if (skip !== 'distributor' && this.distributor && !m.distributors?.includes(this.distributor))
+      return false;
+    if (skip !== 'country' && this.country && !m.countries?.includes(this.country)) return false;
     const words = norm(this.query).split(/\s+/).filter(Boolean);
     return words.every((w) => m.search.includes(w));
   };
+  matches = (m) => this.matchesExcept(m, ''); // (a function of one argument: it is passed to filter())
+
+  /** How many films each choice of the selects would show, given every OTHER active filter: { genre: { Drama: 12 }, ... }. */
+  facets = $derived.by(() => {
+    const out = { genre: {}, saga: {}, decade: {}, country: {}, distributor: {} };
+    const add = (facet, key) => key && (out[facet][key] = (out[facet][key] ?? 0) + 1);
+    for (const m of movies) {
+      if (this.matchesExcept(m, 'genre')) m.genres.forEach((g) => add('genre', g));
+      if (this.matchesExcept(m, 'saga')) add('saga', m.saga);
+      if (this.matchesExcept(m, 'decade')) add('decade', decadeOf(m) && String(decadeOf(m)));
+      if (this.matchesExcept(m, 'country')) m.countries?.forEach((c) => add('country', c));
+      if (this.matchesExcept(m, 'distributor'))
+        m.distributors?.forEach((d) => add('distributor', d));
+    }
+    return out;
+  });
 
   visible = $derived.by(() => {
     const cmp = SORTS[this.sort];
@@ -259,6 +316,7 @@ class App {
       !!this.decade +
       !!this.saga +
       !!this.distributor +
+      !!this.country +
       !!this.query.trim()
     );
   }
@@ -274,6 +332,7 @@ class App {
     this.decade = '';
     this.saga = '';
     this.distributor = '';
+    this.country = '';
   }
   /** A saga reads best in release order: picking one switches the sort (it can be changed back). */
   setSaga(id) {
@@ -421,6 +480,12 @@ class App {
       this.watched = saved.filter((id) => byId.has(id));
     } catch {
       this.watched = [];
+    }
+    try {
+      const size = localStorage.getItem(SIZE_KEY);
+      if (['s', 'm'].includes(size)) this.size = size;
+    } catch {
+      // storage blocked
     }
     if (import.meta.env.DEV)
       fetch('/__posters')

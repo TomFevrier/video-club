@@ -1,6 +1,5 @@
 <script>
   import { onMount } from 'svelte';
-  import Dices from '@lucide/svelte/icons/dices';
   import Ticket from '@lucide/svelte/icons/ticket';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import X from '@lucide/svelte/icons/x';
@@ -8,9 +7,10 @@
   import { fade, fly } from 'svelte/transition';
   import config from '../../../config.json';
   import og from '$lib/data/og.json';
-  import { app, generatedAt, sortOptions } from '$lib/state.svelte.js';
+  import { app, generatedAt } from '$lib/state.svelte.js';
   import Header from '$lib/components/Header.svelte';
   import Filters from '$lib/components/Filters.svelte';
+  import Tools from '$lib/components/Tools.svelte';
   import Card from '$lib/components/Card.svelte';
   import Detail from '$lib/components/Detail.svelte';
   import Tray from '$lib/components/Tray.svelte';
@@ -93,27 +93,11 @@
 
   <div class="bar">
     <p class="count">{app.t('results.count', { n: app.visible.length })}</p>
-    <div class="tools">
-      <label class="sel">
-        <span class="sr">{app.t('sort.label')}</span>
-        <select bind:value={app.sort}>
-          {#each sortOptions as s (s)}
-            <option value={s}>
-              {app.t('sort.by', { sort: app.t(`sort.${s}`) })}
-            </option>
-          {/each}
-        </select>
-      </label>
-      <!-- the dice alone; the words unroll on hover or keyboard focus (and stay readable to screen readers) -->
-      <button class="surprise" onclick={() => app.surprise()} disabled={!app.visible.length}>
-        <span class="dice"><Dices size={17} /></span>
-        <span class="words"><span>{app.t('surprise')}</span></span>
-      </button>
-    </div>
+    <div class="tools-slot" class:away={app.barFolded}><Tools /></div>
   </div>
 
   {#if app.visible.length}
-    <div class="grid-films">
+    <div class="grid-films" data-size={app.size}>
       {#each app.visible as movie (movie.id)}
         <Card {movie} />
       {/each}
@@ -207,85 +191,41 @@
     margin: 0;
     color: var(--muted);
   }
-  .tools {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .surprise {
-    display: inline-flex;
-    align-items: center;
-    height: 34px;
-    background: linear-gradient(135deg, var(--red), #6a2a8a);
-    border: 0;
-    border-radius: 999px;
-    padding: 0 8.5px;
-    color: #fff;
-    font-weight: 700;
-    font-size: 13px;
-    transition:
-      padding 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
-      box-shadow 0.3s;
-  }
-  .dice {
-    display: grid;
-    transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
-  }
-  /* 0fr -> 1fr: the words' own width, animated, without measuring them */
-  .words {
-    display: grid;
-    grid-template-columns: 0fr;
-    transition: grid-template-columns 0.3s cubic-bezier(0.3, 0.7, 0.2, 1);
-  }
-  .words span {
-    overflow: hidden;
-    white-space: nowrap;
-    padding-left: 0;
-    opacity: 0;
-    transition:
-      padding 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
-      opacity 0.2s;
-  }
-  .surprise:is(:hover, :focus-visible):not(:disabled) {
-    padding-right: 15px;
-    box-shadow: 0 4px 18px #b2222266;
-  }
-  .surprise:is(:hover, :focus-visible):not(:disabled) .words {
-    grid-template-columns: 1fr;
-  }
-  .surprise:is(:hover, :focus-visible):not(:disabled) .words span {
-    padding-left: 7px;
-    opacity: 1;
-  }
-  .surprise:is(:hover, :focus-visible):not(:disabled) .dice {
-    transform: rotate(-200deg);
-  }
-  .surprise:active:not(:disabled) .dice {
-    transform: rotate(-380deg) scale(0.9);
-  }
-  .surprise:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .surprise,
-    .dice,
-    .words,
-    .words span {
-      transition: none;
-    }
+  /* the tools move up into the folded search bar: their place stays, so the page below doesn't move */
+  .tools-slot.away {
+    visibility: hidden;
   }
   .grid-films {
+    --cols: 7;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 18px 16px;
   }
+  .grid-films[data-size='s'] {
+    --cols: 10;
+    gap: 12px 10px;
+  }
+  /* wide screens: exactly 10 or 7 posters per row; narrower ones fit as many as will go */
+  @media (min-width: 1000px) {
+    .grid-films {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 999px) {
+    .grid-films[data-size='s'] {
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    }
+  }
   /* phones: three posters per row, like the log in film-diary */
   @media (max-width: 640px) {
-    .grid-films {
+    .grid-films,
+    .grid-films[data-size] {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
+    }
+    .grid-films[data-size='s'] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
     }
   }
   .top {

@@ -41,6 +41,8 @@ const messages = {
   'filter.watched': { en: 'Watched', fr: 'Vus' },
   'filter.unwatched': { en: 'Unwatched', fr: 'Non vus' },
   'filter.saga': { en: 'Saga', fr: 'Saga' },
+  'filter.country': { en: 'Country', fr: 'Pays' },
+  'filter.allFem': { en: 'All', fr: 'Toutes' },
   'filter.distributor': { en: 'Distributor', fr: 'Distributeur' },
   'filter.unset': { en: 'Clear', fr: 'Effacer' },
   'filter.clear': { en: 'Clear filters', fr: 'Effacer les filtres' },
@@ -63,7 +65,9 @@ const messages = {
     fr: 'Aucun film ne correspond à ces filtres.'
   },
   'sort.label': { en: 'Sort by', fr: 'Trier par' },
-  'sort.by': { en: 'Sort by: {sort}', fr: 'Trier par\u00a0: {sort}' },
+  'size.label': { en: 'Poster size', fr: 'Taille des affiches' },
+  'size.s': { en: 'Small posters', fr: 'Petites affiches' },
+  'size.m': { en: 'Medium posters', fr: 'Affiches moyennes' },
   'sort.title': { en: 'Title', fr: 'Titre' },
   'sort.director': { en: 'Director', fr: 'Réalisateur' },
   'sort.newest': { en: 'Newest first', fr: 'Plus récents' },
@@ -124,13 +128,6 @@ const messages = {
   'tray.view': { en: 'View list', fr: 'Voir la liste' },
   'tray.films': { en: 'Films', fr: 'Films' },
   'tray.time': { en: 'Viewing time', fr: 'Durée totale' },
-  // the empty list: a line from The Naked Gun (1988), kept in English, with the film's title in the page language
-  'tray.empty': { en: '“Nothing to see here!”', fr: '« Circulez, il n’y a rien à voir ! »' },
-  'tray.emptyBy': { en: 'Lt. Frank Drebin', fr: 'Lieutenant Frank Drebin' },
-  'tray.emptyFilm': {
-    en: 'The Naked Gun: From the Files of Police Squad!',
-    fr: 'Y a-t-il un flic pour sauver la reine ?'
-  },
   'tray.copy': { en: 'Copy the list', fr: 'Copier la liste' },
   'tray.copied': { en: 'List copied to the clipboard', fr: 'Liste copiée dans le presse-papiers' },
   'tray.copyFailed': {

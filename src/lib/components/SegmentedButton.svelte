@@ -3,7 +3,7 @@
   // options: [{ value, label }]. Use bind:value, or pass onchange to handle the switch yourself.
   // `option` (a snippet taking an option) draws a button's content instead of its label, e.g. a flag or an icon;
   // the label then stays as the button's accessible name and tooltip.
-  let { options, value = $bindable(), onchange, label, option = undefined } = $props();
+  let { options, value = $bindable(), onchange, onpick, label, option = undefined } = $props();
 
   let el = $state();
   let pill = $state(null); // position of the selected button, null until measured
@@ -36,6 +36,7 @@
   });
 
   function select(v) {
+    onpick?.(v); // every click, even on the option already chosen
     if (onchange) onchange(v);
     else value = v;
   }

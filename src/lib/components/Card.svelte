@@ -58,7 +58,6 @@
   class="film"
   id="m{movie.id}"
   class:picked
-  class:watched
   class:bulk
   class:chosen
   class:flash={app.highlight === movie.id}
@@ -197,7 +196,9 @@
     position: relative;
     display: block;
     width: 100%;
-    background: none;
+    /* a neutral ground: the card keeps its shape while its poster loads, or if it never does */
+    aspect-ratio: 2 / 3;
+    background: var(--card2);
     border: 0;
     padding: 0;
     color: inherit;
@@ -310,6 +311,8 @@
     transform: none;
   }
 
+  /* the round buttons: no backdrop blur, a near-opaque ground instead. A blur on each of them made two compositing
+     layers per card (1,500 with the whole collection shown), and Chrome dropped tiles on large grids */
   .pick {
     position: absolute;
     right: 6px;
@@ -319,11 +322,9 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #070b1ccc;
+    background: #070b1ce6;
     border: 1px solid #ffffff40;
     color: #fff;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
     transition:
       background 0.15s,
       color 0.15s,
@@ -340,7 +341,7 @@
     color: #1b1400;
   }
 
-  /* under the ticket. Unwatched: shown with the veil (hover/focus). Watched: always shown, and the poster is dimmed */
+  /* under the ticket, shown with the veil (hover/focus), watched or not: the "seen" filter is there to sort them out */
   .seen {
     position: absolute;
     right: 6px;
@@ -350,11 +351,9 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #070b1ccc;
+    background: #070b1ce6;
     border: 1px solid #ffffff40;
     color: #fff;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
     transition:
       opacity 0.2s,
       background 0.15s,
@@ -370,25 +369,19 @@
     background: #ffffff40;
     border-color: #ffffff80;
   }
-  .watched .open :global(.poster) {
-    filter: brightness(0.55) saturate(0.6);
-  }
-  /* touch screens: no button on the poster (less busy); watched films are still dimmed, and the details have the toggle */
+  /* touch screens: no button on the poster (less busy); the details have the toggle */
   @media (hover: none) {
     .seen {
       display: none;
     }
   }
   @media (hover: hover) {
-    .seen[aria-pressed='false'] {
+    .seen {
       opacity: 0;
     }
     .film:hover .seen,
     .film:has(:focus-visible) .seen {
       opacity: 1;
-    }
-    .film.watched:hover .open :global(.poster) {
-      filter: brightness(0.75);
     }
   }
 

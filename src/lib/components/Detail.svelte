@@ -223,7 +223,7 @@
       'poster head'
       'poster body';
     gap: 0 18px;
-    max-width: 640px; /* as in film-diary */
+    max-width: 700px; /* wide enough for the borrow and watched buttons side by side */
     width: 100%;
     background: linear-gradient(180deg, var(--card), var(--bg2));
     border: 1px solid #3b4a8f;
@@ -397,9 +397,10 @@
     border: 1px solid var(--red);
     color: #fff;
     border-radius: 999px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 13px;
+    white-space: nowrap;
     transition: background 0.15s;
   }
   .add:hover {
@@ -408,7 +409,7 @@
   /* the borrow button, and beside it the "watched" toggle; on phones the toggle goes above */
   .actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
   }
@@ -426,9 +427,10 @@
     border: 1px solid var(--line);
     color: var(--muted);
     border-radius: 999px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 13px;
+    white-space: nowrap;
     transition:
       background 0.15s,
       border-color 0.15s,

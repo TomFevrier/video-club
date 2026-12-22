@@ -285,6 +285,12 @@ test('flags follow aliases and fall back to a country', () => {
   assert.match(flags.fr, /^<svg [^>]*viewBox="0 0 512 512"><g id="fr"\/><\/svg>$/);
 });
 
+test('country flags use the bare codes (no "lang-" prefix) and the same fallback', () => {
+  const iconset = { icons: { fr: { body: '<g id="fr"/>' }, cz: { body: '<g id="cz"/>' } } };
+  const flags = languageFlags(iconset, ['fr', 'xc', 'zz'], { xc: 'cz' }, '');
+  assert.deepEqual(Object.keys(flags), ['fr', 'xc']);
+});
+
 // a minimal ZIP (stored, no compression), enough for unzip() and eanLinks()
 function zip(files) {
   const parts = [];

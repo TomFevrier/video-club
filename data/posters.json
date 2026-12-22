@@ -18,8 +18,17 @@
     "fr": "/50pGouCm8YQPgElX2oXlYFlGIQM.jpg",
     "en": "/1WhhlenrLjO2XR6foiPWy8v3kI.jpg"
   },
+  "527": {
+    "fr": "/2rFZWaZ9cBU0nyqQAqVwYD996rm.jpg"
+  },
+  "644": {
+    "fr": "/wnUAcUrMRGPPZUDroLeZhSjLkuu.jpg"
+  },
   "670": {
     "fr": "/pWDtjs568ZfOTMbURQBYuT4Qxka.jpg"
+  },
+  "789": {
+    "fr": "/j1IfdV9ySVM0p13OdYjGtelmqjs.jpg"
   },
   "1398": {
     "fr": "/1qhOyf5C4s9ZdvY8d5JDx9DFMeT.jpg"
@@ -51,6 +60,9 @@
   "4946": {
     "en": "/gijsIUUuf59SHNdOHx1ib0DgVRc.jpg"
   },
+  "8420": {
+    "fr": "/sVDEE7IlzLLzieOdTNoXCyYHKnS.jpg"
+  },
   "8764": {
     "en": "/lWkrc7Nckxd3Ny33LlRUifgKAt.jpg"
   },
@@ -59,6 +71,9 @@
   },
   "9075": {
     "fr": "/fKBeM6vjMD79G3wAXSpw3pBHsit.jpg"
+  },
+  "9323": {
+    "fr": "/d15EFfM3VsHAOx51kVoVU4jIO1j.jpg"
   },
   "10068": {
     "fr": "/opwSTmj5ZjriSxiicZbgeWnEWen.jpg"
@@ -82,6 +97,9 @@
   "11471": {
     "fr": "/uxZIWxOm2yonHyjLARzW37aEZjF.jpg"
   },
+  "11647": {
+    "fr": "/ohQcQkcZ36nSLB3oCi7AqHSIpMr.jpg"
+  },
   "11782": {
     "fr": "/oMqr4CGGqVlfI8DdrSelK1e9aFM.jpg",
     "en": "/oMqr4CGGqVlfI8DdrSelK1e9aFM.jpg"
@@ -93,8 +111,17 @@
   "12205": {
     "fr": "/kLWvq1mtz41OGcQfEQ6FCnwOGXu.jpg"
   },
+  "14310": {
+    "fr": "/ok2yWuEQIEnOh3kVGxeaBF6JmfR.jpg"
+  },
   "18305": {
     "fr": "/6MSCtn2QKQpGJGi8rgmRR0yKWHf.jpg"
+  },
+  "25253": {
+    "fr": "/oUDUSp01zVagy1fjSOFXGtmQdyV.jpg"
+  },
+  "25500": {
+    "fr": "/68FX0iIQVqtRotg4RqxTYTEZNN4.jpg"
   },
   "27072": {
     "en": "/3riXSae6nCHooGGiTmDKotFukxm.jpg"
@@ -105,6 +132,12 @@
   "30421": {
     "en": "/1A8lsmqkXiaEa8WUP96WzVWyuVq.jpg"
   },
+  "30689": {
+    "fr": "/8cVbdzcBEazBWdlLwTa0sqNUNEu.jpg"
+  },
+  "31417": {
+    "fr": "/wDXPNt695ZvQ8GA9pOCL3W9Ss51.jpg"
+  },
   "36068": {
     "en": "/lVF5rZG9aUBkvUi6X2OOOsabP3V.jpg"
   },
@@ -112,12 +145,18 @@
     "en": "/whljtzBtZ9n0QPR7Ke4c6kOpXp4.jpg",
     "fr": "/6IcSrruE0hpBvqo40DRfX65nBRX.jpg"
   },
+  "39872": {
+    "fr": "/A68Fdj7ZNiCihB9PPHCLHMxp3RI.jpg"
+  },
   "41244": {
     "fr": "/cKvP5yunS8HxA66qlxw6AhFuAbN.jpg"
   },
   "57283": {
     "fr": "/A4ErFUf7FGNF3DFjp0CaRchxeNL.jpg",
     "en": "/A4ErFUf7FGNF3DFjp0CaRchxeNL.jpg"
+  },
+  "71138": {
+    "fr": "/Q3A9Mow4kSC7xpoiaBTuCOaIRl.jpg"
   },
   "185341": {
     "en": "/l7OhfiroBwaXFL1cfKscSmR2bW6.jpg"
@@ -131,6 +170,9 @@
   "290098": {
     "fr": "/o0nhULOhTqW7r8yXyoDtnBNvGgg.jpg"
   },
+  "414419": {
+    "fr": "/90aDX8GVVG7EokPeYHOcvJl0Hfc.jpg"
+  },
   "571468": {
     "fr": "/2cTBaLTMrxFlGtEFFLsVgTLdXEk.jpg"
   },
@@ -142,7 +184,7 @@
   },
   "762504": {
     "en": "/xhH1eOWVgj8VkaX4Wougd7zYqCp.jpg",
-    "fr": "/xhH1eOWVgj8VkaX4Wougd7zYqCp.jpg"
+    "fr": "/h1V8xy6AG4q1nFtUA8mzvZn2ady.jpg"
   },
   "_": "Posters picked by hand in the popup (dev mode only: pnpm dev). TMDb id -> the file path of the poster per page language. They win over the automatic pick when the site is built. Delete an entry to go back to the default."
 }
