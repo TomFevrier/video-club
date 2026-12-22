@@ -13,6 +13,7 @@
 //   npm run icons     (by hand when the design changes: the PNGs are committed, the build doesn't draw them)
 
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
@@ -107,7 +108,28 @@ function write(svg, size, file) {
 // the tile fills its square (Chrome draws installed apps' icons as they are); the maskable emblem stays in the middle
 // 80% circle Android keeps; iOS shows the square under a rounded mask, a little larger than Android's
 for (const size of [192, 512]) {
-  write(icon({ shape: 'tile', scale: 0.62 }), size, `static/icons/icon-${size}.png`);
-  write(icon({ shape: 'square', scale: 0.54 }), size, `static/icons/maskable-${size}.png`);
+  write(icon({ shape: 'tile', scale: 0.73 }), size, `static/icons/icon-${size}.png`);
+  write(icon({ shape: 'square', scale: 0.62 }), size, `static/icons/maskable-${size}.png`);
 }
-write(icon({ shape: 'square', scale: 0.62 }), 180, 'static/apple-touch-icon.png');
+write(icon({ shape: 'square', scale: 0.73 }), 180, 'static/apple-touch-icon.png');
+
+// The manifests point at the icons with ?v=<hash of the file>: a new icon changes the manifest, which is what Chrome
+// watches to update an installed app (it checks when the app is opened, about once a day)
+const version = (file) =>
+  crypto
+    .createHash('sha1')
+    .update(fs.readFileSync(path.join(root, 'static', file)))
+    .digest('hex')
+    .slice(0, 8);
+for (const name of fs
+  .readdirSync(path.join(root, 'static'))
+  .filter((f) => f.endsWith('.webmanifest'))) {
+  const file = path.join(root, 'static', name);
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const i of manifest.icons) {
+    const src = i.src.split('?')[0];
+    i.src = `${src}?v=${version(src)}`;
+  }
+  fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log('[icons]', `static/${name}: icon URLs versioned`);
+}
