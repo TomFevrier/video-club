@@ -222,6 +222,13 @@
         </button>
       {/if}
     </label>
+    <!-- "Clear filters" right after the search field, in the page and in the folded bar alike (phones: in the panel) -->
+    {#if app.activeFilters && !phone}
+      <button class="reset" onclick={() => app.resetFilters()} title={app.t('filter.clear')}>
+        <FunnelX size={16} />
+        <span class="reset-label">{app.t('filter.clear')}</span>
+      </button>
+    {/if}
     <!-- poster size, sort and "surprise me", then the filters button, at the right end of the bar: the spacer grows by
          their width (the search field shrinks), then they fade in, both with the scroll. They never take room while
          away (absolute), and are inert then. -->
@@ -368,7 +375,7 @@
               bind:value={app.distributor}
             />
           {/if}
-          {#if app.activeFilters}
+          {#if app.activeFilters && phone}
             <button class="reset" onclick={() => app.resetFilters()}>
               <FunnelX size={16} />
               <span class="reset-label">{app.t('filter.clear')}</span>
@@ -503,7 +510,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    background: #0a1030;
+    background: var(--field);
     border: 1px solid var(--line);
     border-radius: 999px;
     padding: 0 14px;
@@ -540,6 +547,8 @@
     color: var(--text);
   }
   .reset {
+    flex: none;
+    margin-left: 10px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -553,12 +562,18 @@
   .reset:hover .reset-label {
     text-decoration: underline;
   }
+  /* a narrow window, the tools in the bar: just the icon (its title says what it does), so the search keeps some room */
+  @media (max-width: 900px) {
+    .bar.fold .top > .reset .reset-label {
+      display: none;
+    }
+  }
   .toggle {
     display: inline-flex;
     flex: none;
     align-items: center;
     gap: 6px;
-    background: #0a1030;
+    background: var(--field);
     border: 1px solid var(--line);
     border-radius: 999px;
     padding: 8px 11px;
@@ -672,7 +687,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: #0a1030;
+    background: var(--field);
     border: 1px solid var(--line);
     border-radius: 999px;
     padding: 4px 12px;
@@ -686,7 +701,7 @@
   }
   .chip:hover:not([aria-pressed='true']) {
     color: var(--text);
-    border-color: #3b4a8f;
+    border-color: var(--line-hi);
   }
   .chip[aria-pressed='true'] {
     background: var(--red);
@@ -697,21 +712,22 @@
     position: relative;
   }
   /* custom selects: a grid, so they all have the same width (and the Reset button follows them) */
-  /* the whole width, split evenly: five columns, then three under 900px and two on phones. "Clear filters" is the
-     sixth item of the grid: it fills the empty cell after the five selects (flush right), or a track of its own. */
+  /* the whole width, split evenly: five columns, then three under 900px and two on phones. On phones "Clear filters"
+     comes after the selects, in the empty cell after them (flush right) or a row of its own. */
   .group.more {
     flex: 1 1 100%;
     align-items: stretch;
   }
   .selects {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     gap: 8px;
     width: 100%;
   }
   .selects .reset {
     justify-self: end;
+    margin-left: 0;
   }
   @media (max-width: 900px) {
     .selects {
