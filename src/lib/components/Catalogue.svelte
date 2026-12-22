@@ -98,8 +98,8 @@
 
   {#if app.visible.length}
     <div class="grid-films" data-size={app.size}>
-      {#each app.visible as movie (movie.id)}
-        <Card {movie} />
+      {#each app.visible as movie, i (movie.id)}
+        <Card {movie} {i} />
       {/each}
     </div>
   {:else}

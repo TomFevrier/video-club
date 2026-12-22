@@ -9,7 +9,7 @@
   import Poster from './Poster.svelte';
   import { app } from '$lib/state.svelte.js';
 
-  let { movie } = $props();
+  let { movie, i = 0 } = $props();
   const picked = $derived(app.isPicked(movie));
   const watched = $derived(app.isWatched(movie));
   const bulk = $derived(app.bulkMode);
@@ -46,6 +46,38 @@
   // the long press would otherwise open the browser's menu (image actions, copy…)
   const noMenu = (e) => matchMedia('(hover: none)').matches && e.preventDefault();
   $effect(() => cancel);
+  // Mouse only: the hovered card tilts towards the pointer, and a light (and its gold edge) follows it. Its own
+  // handler, its own box: one card measured per move, at most once a frame.
+  let tiltFrame = 0;
+  function tilt(e) {
+    if (e.pointerType !== 'mouse' || tiltFrame) return;
+    const el = e.currentTarget;
+    const { clientX, clientY } = e;
+    tiltFrame = requestAnimationFrame(() => {
+      tiltFrame = 0;
+      const r = el.getBoundingClientRect();
+      const x = (clientX - r.left) / r.width - 0.5;
+      const y = (clientY - r.top) / r.height - 0.5;
+      el.style.setProperty('--rx', `${(-y * 5).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`);
+      el.style.setProperty('--gx', `${((x + 0.5) * 100).toFixed(1)}%`);
+      el.style.setProperty('--gy', `${((y + 0.5) * 100).toFixed(1)}%`);
+    });
+  }
+  function untilt(e) {
+    cancelAnimationFrame(tiltFrame);
+    tiltFrame = 0;
+    for (const v of ['--rx', '--ry', '--gx', '--gy']) e.currentTarget.style.removeProperty(v);
+  }
+  // the little pop when a film joins the pile or is marked as watched: on the click only, never when the grid loads
+  let bump = $state(null);
+  let bumpTimer;
+  const pop = (which) => {
+    clearTimeout(bumpTimer);
+    bump = which;
+    bumpTimer = setTimeout(() => (bump = null), 450);
+  };
+  $effect(() => () => clearTimeout(bumpTimer));
   const title = $derived(app.title(movie));
   const meta = $derived(
     [movie.year, movie.runtime && app.fmt.duration(movie.runtime)].filter(Boolean).join(' · ')
@@ -61,6 +93,10 @@
   class:bulk
   class:chosen
   class:flash={app.highlight === movie.id}
+  class:enter={i < 40}
+  style:--i={i < 40 ? i : null}
+  onpointermove={tilt}
+  onpointerleave={untilt}
 >
   <button
     class="open"
@@ -112,7 +148,8 @@
   <button
     class="pick"
     aria-pressed={picked}
-    onclick={() => app.toggle(movie)}
+    class:bump={bump === 'pick'}
+    onclick={() => (app.toggle(movie), pop('pick'))}
     aria-label="{picked ? app.t('card.remove') : app.t('card.add')}: {title}"
     title={picked ? app.t('card.remove') : app.t('card.add')}
   >
@@ -126,7 +163,8 @@
   <button
     class="seen"
     aria-pressed={watched}
-    onclick={() => app.toggleWatched(movie)}
+    class:bump={bump === 'seen'}
+    onclick={() => (app.toggleWatched(movie), pop('seen'))}
     aria-label="{watched ? app.t('card.unwatched') : app.t('card.watched')}: {title}"
     title={watched ? app.t('card.unwatched') : app.t('card.watched')}
   >
@@ -145,7 +183,52 @@
     outline-offset: 2px;
     transition:
       outline-color 0.18s,
-      transform 0.18s;
+      transform 0.18s ease-out,
+      box-shadow 0.18s;
+  }
+  /* The first rows rise in as the grid appears (later cards are below the fold: they don't animate at all, so the
+     browser never holds hundreds of animated layers at once). `backwards`, not `both`: once played, the animation
+     leaves nothing behind (a filled transform would keep each card in a compositing layer of its own). */
+  .enter {
+    animation: card-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  .bump {
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.4, 1);
+  }
+  @keyframes pop {
+    40% {
+      transform: scale(1.18);
+    }
+  }
+  /* the hovered card's gold edge, lit where the pointer is (--gx, --gy): the same ring as the panels' (app.css) */
+  .film::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 50%),
+      #eab62fcc,
+      transparent 60%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.25s;
   }
   .picked {
     outline-color: var(--gold);
@@ -205,6 +288,20 @@
     text-align: left;
     border-radius: 8px;
     overflow: hidden;
+  }
+  /* a soft light on the poster, following the pointer (--gx, --gy set by tilt) */
+  .open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 50%),
+      #ffffff38,
+      transparent 55%
+    );
+    opacity: 0;
+    transition: opacity 0.25s;
   }
   .open :global(.poster) {
     border-radius: 0;
@@ -289,7 +386,13 @@
 
   @media (hover: hover) {
     .film:hover {
-      transform: translateY(-2px);
+      transform: perspective(800px) translateY(-3px) rotateX(var(--rx, 0deg))
+        rotateY(var(--ry, 0deg));
+      box-shadow: 0 14px 34px #000a;
+    }
+    .film:hover::after,
+    .film:hover .open::after {
+      opacity: 1;
     }
     .film:hover .open :global(.poster) {
       transform: scale(1.06);
@@ -396,6 +499,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .film,
+    .enter,
+    .bump,
     .flash,
     .veil,
     .pills,
