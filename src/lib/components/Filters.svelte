@@ -451,17 +451,18 @@
     /* the bottom corners stay square while the panel goes on below, and round off as its own corners come up under
        them (fewer than 18px of it left), ending as a bar of its own */
     --remain: 999px;
-    border-bottom-color: transparent;
+    /* the edge and the shadow of the bar on its own come in with the last half of the panel's way out */
+    --own: clamp(0, (var(--p) - 0.5) * 2, 1);
+    border-bottom-color: rgb(255 255 255 / calc(0.09 * var(--own)));
+    box-shadow:
+      inset 0 1px 0 #ffffff12,
+      0 10px 28px rgb(0 0 0 / calc(0.67 * var(--own)));
     border-radius: 18px 18px max(0px, 18px - var(--remain)) max(0px, 18px - var(--remain));
   }
   .bar.stuck {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
     border-top-color: transparent;
-  }
-  .bar.fold {
-    border-bottom-color: #ffffff17;
-    box-shadow: 0 10px 28px #000a;
   }
   /* the dropdown is open under it: one box again (square bottom corners, the panel's shadow for both) */
   .bar.popped {
